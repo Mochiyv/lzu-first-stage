@@ -59,7 +59,7 @@ public class SellerController {
     }
 
     /** 按 id 查询详情。 */
-    @Operation(summary = "查询卖家详情", description = "需携带 Bearer Token，按卖家 ID 查询详情（W1 作业待补全实现）")
+    @Operation(summary = "查询卖家详情", description = "需携带 Bearer Token，按卖家 ID 查询详情（手机号已脱敏）")
     @GetMapping(UserApiConstants.PATH_SELLER_DETAIL)
     public ApiResponse<SellerResponseVO> detail(
             @Parameter(description = "卖家 ID", example = "1")

@@ -1,5 +1,6 @@
 package com.xingyun.training.user.infrastructure.db.repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xingyun.training.user.common.exception.BizException;
 import com.xingyun.training.user.common.exception.UserServiceErrorCode;
 
@@ -36,8 +37,7 @@ public class SellerRepositoryImpl implements SellerRepository {
      */
     @Override
     public Optional<Seller> findById(Long id) {
-        // TODO 第一周作业：参考 BuyerRepositoryImpl.findById
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        return Optional.ofNullable(sellerMapper.selectById(id)).map(SellerPOConverter.INSTANCE::toDomain);
     }
 
     /**
@@ -45,8 +45,9 @@ public class SellerRepositoryImpl implements SellerRepository {
      */
     @Override
     public Optional<Seller> findByAccountId(Long accountId) {
-        // TODO 第一周作业：参考 BuyerRepositoryImpl.findByAccountId
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        SellerPO po = sellerMapper.selectOne(new LambdaQueryWrapper<SellerPO>()
+                .eq(SellerPO::getAccountId, accountId));
+        return Optional.ofNullable(po).map(SellerPOConverter.INSTANCE::toDomain);
     }
 
     /**
