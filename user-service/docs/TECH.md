@@ -12,6 +12,7 @@
 | 2026-12-22 | 1.0.5 | 项目成员 | 实现卖家注册（`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`）并补充单元/集成测试，更新卖家实现状态 |
 | 2026-12-22 | 1.0.6 | 项目成员 | 实现卖家详情（`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`）并补充单元/集成测试，更新卖家实现状态 |
 | 2026-12-22 | 1.0.7 | 项目成员 | 实现卖家分页（`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`）并补充单元/集成测试，更新卖家实现状态 |
+| 2026-12-22 | 1.0.8 | 项目成员 | 实现卖家资料修改（`SellerCmdFacadeImpl.update`、`SellerDomainFacadeImpl.update`、`SellerRepositoryImpl.update`）并补充单元/集成测试，更新卖家实现状态 |
 
 ## 1. 术语
 
@@ -755,7 +756,7 @@ sequenceDiagram
 
 > `SellerFacade` 与 `BuyerFacade` 一样定义在 `user-service-client` 并标注 `@FeignClient`；本服务内 Controller 注入的是 application 层的 `SellerFacadeImpl`。卖家注册免鉴权；详情、分页、修改资料、启停都受 6.1.1 的 token 校验保护。卖家聚合 `Seller` 由 `SellerInfo`（`name`、`phone`、`shopName`、`status`）和复用的 `AccountInfo`（账号信息）组成，注册时在同一事务内写入 `account` 与 `seller` 两张表，查询时从 `account` 表回填完整 `AccountInfo`。
 >
-> 实现状态：卖家**注册、详情、分页链路已实现**（注册：`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`；详情：`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`；分页：`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`，并补充单元/集成测试）；修改、启停对应的 `SellerRepositoryImpl`、`SellerDomainFacadeImpl`、`SellerCmdFacadeImpl`、`SellerQueryFacadeImpl` 方法仍为 TODO（抛 `TODO_NOT_IMPLEMENTED`）。下面 6.3.1 的卖家业务流程、6.3.2 的注册时序、6.3.3 的详情时序和 6.3.4 的分页时序已实现，6.3.5–6.3.6 仍为按买家同构模式给出的**目标时序（待实现）**，实现后请将这些节标题的“待实现”改为“已实现”。
+> 实现状态：卖家**注册、详情、分页、修改链路已实现**（注册：`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`；详情：`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`；分页：`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`；修改：`SellerCmdFacadeImpl.update`、`SellerDomainFacadeImpl.update`、`SellerRepositoryImpl.update`，并补充单元/集成测试）；启停对应的 `SellerRepositoryImpl`、`SellerDomainFacadeImpl`、`SellerCmdFacadeImpl` 方法仍为 TODO（抛 `TODO_NOT_IMPLEMENTED`）。下面 6.3.1 的卖家业务流程、6.3.2 的注册时序、6.3.3 的详情时序、6.3.4 的分页时序和 6.3.5 的修改时序已实现，6.3.6 仍为按买家同构模式给出的**目标时序（待实现）**，实现后请将该节标题的“待实现”改为“已实现”。
 
 #### 6.3.1 卖家业务流程（目标）
 
@@ -951,7 +952,7 @@ sequenceDiagram
     Ctl-->>C: ApiResponse«PageResult«SellerResponseVO»»
 ```
 
-#### 6.3.5 修改卖家资料（待实现）
+#### 6.3.5 修改卖家资料（已实现）
 
 ```mermaid
 sequenceDiagram
@@ -1062,14 +1063,14 @@ sequenceDiagram
     Ctl-->>C: ApiResponse«Void»
 ```
 
-#### 6.3.7 卖家返回与异常（注册、详情、分页已实现，其余仍为目标）
+#### 6.3.7 卖家返回与异常（注册、详情、分页、修改已实现，启停仍为目标）
 
 - 返回转换：`Seller` → `SellerConverter.toResponse`（`sellerId` 取 `id`、`accountId` 取 `accountInfo.accountId`、`name` / `phone` / `shopName` / `status` 取 `sellerInfo`，`phone` 脱敏）→ `*FacadeImpl` 用 `ResponseUtil.success` 包装 → Controller 用 `SellerVOConverter` 转成 `*VO`；分页由 Controller 的 `toVOPage` 逐条转换。
 - 注册事务：`SellerCmdFacadeImpl.register` 标注 `@Transactional`，先保存 `account`（role=SELLER）、再用其 `id` 保存 `seller`；账号已存在时在应用服务中先查一次（`ACCOUNT_EXISTS`），数据库唯一索引兜底，`DuplicateKeyException` 转为 409。
 - 聚合回填：`Seller` 只持久化 `account_id` 和 `SellerInfo` 字段，详情和分页通过 `AccountRepository` 查询 `account` 表回填完整 `AccountInfo`，分页使用 `findByIds` 批量回填避免 N+1。
 - 异常：`BizException` 由 `GlobalExceptionHandler` 转换：`SELLER_NOT_FOUND`（3001）→ 404，`SELLER_DISABLED`（3002）→ 403，`ACCOUNT_EXISTS` / `DUPLICATE_ACCOUNT_OR_PHONE` → 409，`STATUS_INVALID` / 参数校验失败 → 400，`UNAUTHORIZED` → 401。
 - 权限：`SellerFacadeImpl` 当前未做“仅本人”或角色校验，任何有效 token 均可按 `sellerId` 查询、修改或启停卖家；修改资料只写 `seller` 表，不同步 `account` 表（与买家一致，属于示例简化）。
-- 实现状态：卖家注册、详情、分页已实现；修改、启停仍待实现；待补全类/方法见 6.3 开头说明。
+- 实现状态：卖家注册、详情、分页、修改已实现；启停仍待实现；待补全类/方法见 6.3 开头说明。
 
 ## 7. 接口设计
 
@@ -1152,7 +1153,7 @@ sequenceDiagram
 - 权限：`BuyerFacadeImpl` 当前未做“仅本人”或角色校验，任何有效 token 均可按 `buyerId` 操作；修改资料只更新 `buyer` 表，不同步 `account` 表。这是示例简化。
 - 实现状态：注册、详情、分页、修改、启停均已实现。
 
-### 8.8 卖家业务、分页、修改与启停（注册、详情、分页已实现，其余待实现）
+### 8.8 卖家业务、分页、修改与启停（注册、详情、分页、修改已实现，启停待实现）
 
 - 注册：`SellerCmdFacadeImpl.register` 标注 `@Transactional`；先按账号判断重复（`ACCOUNT_EXISTS`），BCrypt 加密后创建 `account`（role=SELLER），再用 `SellerDomainService.create(account, name, phone, shopName)` 组装 `SellerInfo`（`name` / `phone` / `shopName` / `status=ENABLED`）并保存 `seller`，两次插入同事务提交或回滚；手机号唯一性由 `account.phone` 唯一索引兜底，重复时 `DuplicateKeyException` 转 409。
 - 详情回填：`SellerDomainFacadeImpl.getById` 先调用 `SellerRepository.findById`（不存在抛 `SELLER_NOT_FOUND`），再通过 `AccountRepository.findById` 查询关联账号并把完整 `AccountInfo` 挂回 `Seller`；`getByAccountId` 同理。分页使用 `AccountRepository.findByIds` 一次批量查询、按 `accountId` 回填，避免 N+1。
@@ -1160,7 +1161,7 @@ sequenceDiagram
 - 修改资料：`SellerCmdFacadeImpl.update` 把 `Consumer<Seller>` 交给 `SellerDomainFacade.update` 再进入 `SellerRepositoryImpl.update`；仓储先查 before、深拷贝 after，由 `SellerDomainService.updateProfile` 只修改非空字段，再对 `name` / `phone` / `shopName` / `status` 做字段 diff，只回写变化字段（无变化直接返回），最后 `getById` 重新查询并回填 `AccountInfo` 后返回。
 - 启停：`SellerCmdFacadeImpl.updateStatus` 用 `UserStatusEnum.from` 校验状态（`null` 或未知值抛 `STATUS_INVALID`），经领域门面 `getById` 校验存在（同时回填账号信息）后，由 `SellerRepository.updateStatus` 只更新 `status` 和 `updated_at`。
 - 权限：按 `SellerFacadeImpl` 现状与买家保持一致，暂未做“仅本人”或角色校验，任何有效 token 均可按 `sellerId` 操作；修改资料只更新 `seller` 表，不同步 `account` 表。这是示例简化。
-- 实现状态：卖家注册、详情、分页已实现（注册：`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`；详情：`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`；分页：`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`）并已补充单元/集成测试；修改、启停仍待补，`SellerRepositoryImpl`、`SellerDomainFacadeImpl`、`SellerCmdFacadeImpl` 的对应方法需按 6.3 时序实现并补测试。
+- 实现状态：卖家注册、详情、分页、修改已实现（注册：`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`；详情：`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`；分页：`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`；修改：`SellerCmdFacadeImpl.update`、`SellerDomainFacadeImpl.update`、`SellerRepositoryImpl.update`）并已补充单元/集成测试；启停仍待补，`SellerRepositoryImpl`、`SellerDomainFacadeImpl`、`SellerCmdFacadeImpl` 的对应方法需按 6.3 时序实现并补测试。
 
 ## 9. 错误码
 
@@ -1183,7 +1184,7 @@ sequenceDiagram
 
 - 单元：PasswordAbility、TokenAbility、AccountDomainService、各 Facade / Converter / Repository。
 - 集成：注册买家（账号+买家落库）、登录成功/失败、token 拦截、账号/买家分页、账号启停与改密。
-- 卖家注册、详情、分页已有单元/集成测试（`SellerCmdFacadeImplTest`、`SellerDomainFacadeImplTest`、`SellerRepositoryImplTest`、`SellerQueryFacadeImplTest`、`SellerRegisterIntegrationTest`、`SellerDuplicateRegisterIntegrationTest`、`SellerRegisterRollbackIntegrationTest`、`SellerDetailIntegrationTest`、`SellerPageIntegrationTest`）；修改、启停的测试待对应实现后补充。
+- 卖家注册、详情、分页、修改已有单元/集成测试（`SellerCmdFacadeImplTest`、`SellerDomainFacadeImplTest`、`SellerRepositoryImplTest`、`SellerQueryFacadeImplTest`、`SellerRegisterIntegrationTest`、`SellerDuplicateRegisterIntegrationTest`、`SellerRegisterRollbackIntegrationTest`、`SellerDetailIntegrationTest`、`SellerPageIntegrationTest`、`SellerUpdateIntegrationTest`）；启停的测试待对应实现后补充。
 - 覆盖率：第一阶段目标行 70%/分支 50%，收口 80%/60%。
 - 一条命令：mvn test。
 
@@ -1218,8 +1219,8 @@ sequenceDiagram
 ## 14. 第一周作业边界
 
 - 已给：账号 + 买家的全部接口定义；登录、短信验证码（`infrastructure-port` 外部调用降级示例）、注册买家、修改/启停买家（`Consumer` 局部更新）、账号与买家详情查询（`GET /api/accounts/{accountId}`、`GET /api/buyers/{buyerId}`）的实现示例；`SellerDomainService`、`SellerController`、`SellerFacadeImpl`；JWT、BCrypt、token 拦截器。
-- 已完成：账号全部接口（含分页、启停、改密）及对应单测/集成测试；买家全部接口（含分页、详情、修改、启停）；卖家注册（`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`）及对应单元/集成测试；卖家详情（`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`）及对应单元/集成测试；卖家分页（`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`）及对应单元/集成测试。
+- 已完成：账号全部接口（含分页、启停、改密）及对应单测/集成测试；买家全部接口（含分页、详情、修改、启停）；卖家注册（`SellerCmdFacadeImpl.register`、`SellerDomainFacadeImpl.create`、`SellerRepositoryImpl.save`）及对应单元/集成测试；卖家详情（`SellerQueryFacadeImpl.detail`、`SellerDomainFacadeImpl.getById/getByAccountId`、`SellerRepositoryImpl.findById/findByAccountId`）及对应单元/集成测试；卖家分页（`SellerQueryFacadeImpl.page`、`SellerDomainFacadeImpl.page`、`SellerRepositoryImpl.page`）及对应单元/集成测试；卖家资料修改（`SellerCmdFacadeImpl.update`、`SellerDomainFacadeImpl.update`、`SellerRepositoryImpl.update`）及对应单元/集成测试。
 - 待补：
-  - 卖家：修改、启停（`SellerRepositoryImpl`、`SellerDomainFacadeImpl`、`SellerCmdFacadeImpl` 对应方法）完整实现；目标业务流程与时序见 6.3，方案说明见 8.8，实现后同步更新其中的“待实现”状态。
-  - 对应分层单测与集成测试（卖家注册、详情、分页已补充；其余待补）。
+  - 卖家：启停（`SellerRepositoryImpl`、`SellerDomainFacadeImpl`、`SellerCmdFacadeImpl` 对应方法）完整实现；目标业务流程与时序见 6.3，方案说明见 8.8，实现后同步更新其中的“待实现”状态。
+  - 对应分层单测与集成测试（卖家注册、详情、分页、修改已补充；启停待补）。
 - 验收：Swagger/curl 可完成登录 → 查账号详情 → 注册买家 → 查买家详情 → 注册卖家 → 查卖家详情。
