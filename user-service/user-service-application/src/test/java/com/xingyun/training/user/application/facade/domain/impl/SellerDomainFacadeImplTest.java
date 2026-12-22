@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -67,6 +68,19 @@ class SellerDomainFacadeImplTest {
         account.getAccountInfo().setName("账号名称");
         account.getAccountInfo().setRole(UserTypeEnum.SELLER);
         return account;
+    }
+
+    @Test
+    void shouldDelegateUpdateToRepository() {
+        // Arrange
+        Consumer<Seller> consumer = seller -> seller.getSellerInfo().setName("新名称");
+
+        // Act
+        facade.update(SELLER_ID, consumer);
+
+        // Assert
+        verify(sellerRepository).update(SELLER_ID, consumer);
+        verifyNoInteractions(accountRepository);
     }
 
     @Test

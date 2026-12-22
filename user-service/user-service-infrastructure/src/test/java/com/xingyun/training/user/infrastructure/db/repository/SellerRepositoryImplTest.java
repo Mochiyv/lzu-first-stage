@@ -19,10 +19,12 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -196,6 +198,88 @@ class SellerRepositoryImplTest {
         assertEquals(po.getCreatedAt(), saved.getCreatedAt());
         assertEquals(po.getUpdatedAt(), saved.getUpdatedAt());
         assertEquals(po.getVersion(), saved.getVersion());
+    }
+
+    @Test
+    void shouldUpdateOnlyChangedFieldsAndLeaveUnchangedFieldsNull() {
+        // Arrange
+        when(sellerMapper.selectById(SELLER_ID)).thenReturn(existingSellerPO());
+
+        // Act
+        repository.update(SELLER_ID, seller -> {
+            seller.getSellerInfo().setName("新卖家名称");
+            seller.getSellerInfo().setShopName("新店铺");
+        });
+
+        // Assert
+        ArgumentCaptor<SellerPO> captor = ArgumentCaptor.forClass(SellerPO.class);
+        verify(sellerMapper).selectById(SELLER_ID);
+        verify(sellerMapper).updateById(captor.capture());
+
+        SellerPO updatedPo = captor.getValue();
+        assertEquals(SELLER_ID, updatedPo.getId());
+        assertEquals("新卖家名称", updatedPo.getName());
+        assertEquals("新店铺", updatedPo.getShopName());
+        assertNotNull(updatedPo.getUpdatedAt());
+        assertNull(updatedPo.getPhone());
+        assertNull(updatedPo.getStatus());
+        assertNull(updatedPo.getAccountId());
+        assertNull(updatedPo.getCreatedAt());
+        assertNull(updatedPo.getVersion());
+    }
+
+    @Test
+    void shouldUpdateOnlyChangedPhoneAndStatusFields() {
+        // Arrange
+        when(sellerMapper.selectById(SELLER_ID)).thenReturn(existingSellerPO());
+
+        // Act
+        repository.update(SELLER_ID, seller -> {
+            seller.getSellerInfo().setPhone("13900000003");
+            seller.getSellerInfo().setStatus(UserStatusEnum.DISABLED);
+        });
+
+        // Assert
+        ArgumentCaptor<SellerPO> captor = ArgumentCaptor.forClass(SellerPO.class);
+        verify(sellerMapper).updateById(captor.capture());
+        SellerPO updatedPo = captor.getValue();
+        assertEquals(SELLER_ID, updatedPo.getId());
+        assertEquals("13900000003", updatedPo.getPhone());
+        assertEquals(UserStatusEnum.DISABLED.getCode(), updatedPo.getStatus());
+        assertNotNull(updatedPo.getUpdatedAt());
+        assertNull(updatedPo.getName());
+        assertNull(updatedPo.getShopName());
+        assertNull(updatedPo.getAccountId());
+        assertNull(updatedPo.getCreatedAt());
+        assertNull(updatedPo.getVersion());
+    }
+
+    @Test
+    void shouldSkipUpdateByIdWhenNoFieldsChanged() {
+        // Arrange
+        when(sellerMapper.selectById(SELLER_ID)).thenReturn(existingSellerPO());
+
+        // Act
+        repository.update(SELLER_ID, seller -> seller.getSellerInfo().setName("原卖家名称"));
+
+        // Assert
+        verify(sellerMapper).selectById(SELLER_ID);
+        verify(sellerMapper, never()).updateById(any(SellerPO.class));
+    }
+
+    @Test
+    void shouldThrowSellerNotFoundWhenTargetDoesNotExist() {
+        // Arrange
+        when(sellerMapper.selectById(SELLER_ID)).thenReturn(null);
+
+        // Act
+        BizException ex = assertThrows(BizException.class,
+                () -> repository.update(SELLER_ID, seller -> seller.getSellerInfo().setName("新名称")));
+
+        // Assert
+        assertEquals(UserServiceErrorCode.SELLER_NOT_FOUND.getCode(), ex.getCode());
+        verify(sellerMapper).selectById(SELLER_ID);
+        verify(sellerMapper, never()).updateById(any(SellerPO.class));
     }
 
     @Test

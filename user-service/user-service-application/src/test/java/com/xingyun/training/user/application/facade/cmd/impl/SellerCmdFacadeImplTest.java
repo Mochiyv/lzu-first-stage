@@ -4,6 +4,7 @@ import com.xingyun.training.user.application.ability.PasswordAbilityProvider;
 import com.xingyun.training.user.application.facade.domain.AccountDomainFacade;
 import com.xingyun.training.user.application.facade.domain.SellerDomainFacade;
 import com.xingyun.training.user.client.domain.request.seller.RegisterSellerRequest;
+import com.xingyun.training.user.client.domain.request.seller.UpdateSellerRequest;
 import com.xingyun.training.user.client.domain.response.seller.SellerResponse;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
 import com.xingyun.training.user.common.enums.account.UserTypeEnum;
@@ -15,10 +16,14 @@ import com.xingyun.training.user.domain.aggregate.seller.root.Seller;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.function.Consumer;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -144,5 +149,81 @@ class SellerCmdFacadeImplTest {
         verify(accountDomainFacade).getByAccount("seller01");
         verify(accountDomainFacade, never()).create(any(Account.class));
         verifyNoInteractions(sellerDomainFacade);
+    }
+
+    @Test
+    void shouldUpdateProfileThroughConsumerAndReturnRefreshedSeller() {
+        // Arrange
+        Seller seller = seller();
+        UpdateSellerRequest request = new UpdateSellerRequest();
+        request.setName("王五");
+        request.setPhone("13900000003");
+        request.setShopName("新店铺");
+        when(sellerDomainFacade.getById(SELLER_ID)).thenReturn(seller);
+        doAnswer(invocation -> {
+            Consumer<Seller> consumer = invocation.getArgument(1);
+            consumer.accept(seller);
+            return null;
+        }).when(sellerDomainFacade).update(eq(SELLER_ID), any());
+
+        // Act
+        SellerResponse response = facade.update(SELLER_ID, request);
+
+        // Assert
+        assertEquals("王五", seller.getSellerInfo().getName());
+        assertEquals("13900000003", seller.getSellerInfo().getPhone());
+        assertEquals("新店铺", seller.getSellerInfo().getShopName());
+        assertEquals(UserStatusEnum.ENABLED, seller.getSellerInfo().getStatus());
+        assertEquals("王五", response.getName());
+        assertEquals("139****0003", response.getPhone());
+        assertEquals("新店铺", response.getShopName());
+        verify(sellerDomainFacade).update(eq(SELLER_ID), any());
+        verify(sellerDomainFacade).getById(SELLER_ID);
+        verifyNoInteractions(accountDomainFacade, passwordAbilityProvider);
+    }
+
+    @Test
+    void shouldIgnoreBlankFieldsWhenUpdatingProfile() {
+        // Arrange
+        Seller seller = seller();
+        UpdateSellerRequest request = new UpdateSellerRequest();
+        request.setName("   ");
+        request.setPhone("");
+        request.setShopName(null);
+        when(sellerDomainFacade.getById(SELLER_ID)).thenReturn(seller);
+        doAnswer(invocation -> {
+            Consumer<Seller> consumer = invocation.getArgument(1);
+            consumer.accept(seller);
+            return null;
+        }).when(sellerDomainFacade).update(eq(SELLER_ID), any());
+
+        // Act
+        facade.update(SELLER_ID, request);
+
+        // Assert
+        assertEquals("李四", seller.getSellerInfo().getName());
+        assertEquals("13800000002", seller.getSellerInfo().getPhone());
+        assertEquals("兰州优选旗舰店", seller.getSellerInfo().getShopName());
+        verify(sellerDomainFacade).update(eq(SELLER_ID), any());
+        verify(sellerDomainFacade).getById(SELLER_ID);
+    }
+
+    /**
+     * 构造测试用的卖家聚合根。
+     */
+    private Seller seller() {
+        Seller seller = new Seller();
+        seller.setId(SELLER_ID);
+        seller.getAccountInfo().setAccountId(ACCOUNT_ID);
+        seller.getAccountInfo().setAccount("seller01");
+        seller.getAccountInfo().setName("李四");
+        seller.getAccountInfo().setStatus(UserStatusEnum.ENABLED);
+        seller.getAccountInfo().setRole(UserTypeEnum.SELLER);
+        seller.getSellerInfo().setSellerId(SELLER_ID);
+        seller.getSellerInfo().setName("李四");
+        seller.getSellerInfo().setPhone("13800000002");
+        seller.getSellerInfo().setShopName("兰州优选旗舰店");
+        seller.getSellerInfo().setStatus(UserStatusEnum.ENABLED);
+        return seller;
     }
 }
