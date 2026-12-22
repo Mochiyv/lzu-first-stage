@@ -208,6 +208,36 @@ class SellerCmdFacadeImplTest {
         verify(sellerDomainFacade).getById(SELLER_ID);
     }
 
+    @Test
+    void shouldUpdateStatusWhenStatusIsValid() {
+        // Act
+        facade.updateStatus(SELLER_ID, UserStatusEnum.DISABLED.getCode());
+
+        // Assert
+        verify(sellerDomainFacade).updateStatus(SELLER_ID, UserStatusEnum.DISABLED);
+        verifyNoInteractions(accountDomainFacade, passwordAbilityProvider);
+    }
+
+    @Test
+    void shouldThrowWhenStatusIsNull() {
+        // Act
+        BizException ex = assertThrows(BizException.class, () -> facade.updateStatus(SELLER_ID, null));
+
+        // Assert
+        assertEquals(UserServiceErrorCode.STATUS_INVALID.getCode(), ex.getCode());
+        verifyNoInteractions(sellerDomainFacade, accountDomainFacade, passwordAbilityProvider);
+    }
+
+    @Test
+    void shouldThrowWhenStatusIsUnknown() {
+        // Act
+        BizException ex = assertThrows(BizException.class, () -> facade.updateStatus(SELLER_ID, 9));
+
+        // Assert
+        assertEquals(UserServiceErrorCode.STATUS_INVALID.getCode(), ex.getCode());
+        verifyNoInteractions(sellerDomainFacade, accountDomainFacade, passwordAbilityProvider);
+    }
+
     /**
      * 构造测试用的卖家聚合根。
      */

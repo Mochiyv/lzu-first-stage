@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -68,6 +69,39 @@ class SellerDomainFacadeImplTest {
         account.getAccountInfo().setName("账号名称");
         account.getAccountInfo().setRole(UserTypeEnum.SELLER);
         return account;
+    }
+
+    @Test
+    void shouldUpdateStatusWhenSellerExists() {
+        // Arrange
+        Seller seller = seller(SELLER_ID, ACCOUNT_ID);
+        Account account = account(ACCOUNT_ID, ACCOUNT_ID, "seller10");
+        when(sellerRepository.findById(SELLER_ID)).thenReturn(Optional.of(seller));
+        when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.of(account));
+
+        // Act
+        facade.updateStatus(SELLER_ID, UserStatusEnum.DISABLED);
+
+        // Assert
+        verify(sellerRepository).findById(SELLER_ID);
+        verify(accountRepository).findById(ACCOUNT_ID);
+        verify(sellerRepository).updateStatus(SELLER_ID, UserStatusEnum.DISABLED);
+    }
+
+    @Test
+    void shouldNotUpdateStatusWhenSellerMissing() {
+        // Arrange
+        when(sellerRepository.findById(SELLER_ID)).thenReturn(Optional.empty());
+
+        // Act
+        BizException ex = assertThrows(BizException.class,
+                () -> facade.updateStatus(SELLER_ID, UserStatusEnum.DISABLED));
+
+        // Assert
+        assertEquals(UserServiceErrorCode.SELLER_NOT_FOUND.getCode(), ex.getCode());
+        verify(sellerRepository).findById(SELLER_ID);
+        verify(sellerRepository, never()).updateStatus(anyLong(), any());
+        verifyNoInteractions(accountRepository);
     }
 
     @Test

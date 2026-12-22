@@ -283,6 +283,29 @@ class SellerRepositoryImplTest {
     }
 
     @Test
+    void shouldUpdateOnlyStatusFields() {
+        // Arrange
+        UserStatusEnum status = UserStatusEnum.DISABLED;
+
+        // Act
+        repository.updateStatus(SELLER_ID, status);
+
+        // Assert
+        ArgumentCaptor<SellerPO> captor = ArgumentCaptor.forClass(SellerPO.class);
+        verify(sellerMapper).updateById(captor.capture());
+        SellerPO po = captor.getValue();
+        assertEquals(SELLER_ID, po.getId());
+        assertEquals(UserStatusEnum.DISABLED.getCode(), po.getStatus());
+        assertNotNull(po.getUpdatedAt());
+        assertNull(po.getAccountId());
+        assertNull(po.getName());
+        assertNull(po.getPhone());
+        assertNull(po.getShopName());
+        assertNull(po.getCreatedAt());
+        assertNull(po.getVersion());
+    }
+
+    @Test
     void shouldRejectSaveWhenSellerAlreadyHasId() {
         // Arrange
         Seller seller = new Seller();
