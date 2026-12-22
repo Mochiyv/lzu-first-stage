@@ -3,6 +3,7 @@ package com.xingyun.training.user.application.facade.cmd.impl;
 import com.xingyun.training.user.application.ability.PasswordAbilityProvider;
 import com.xingyun.training.user.application.ability.TokenAbilityProvider;
 import com.xingyun.training.user.application.facade.domain.AccountDomainFacade;
+import com.xingyun.training.user.client.domain.request.account.ChangePasswordRequest;
 import com.xingyun.training.user.client.domain.request.account.LoginRequest;
 import com.xingyun.training.user.client.domain.response.account.LoginResponse;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
@@ -116,5 +117,79 @@ class AccountCmdFacadeImplTest {
         assertEquals(UserServiceErrorCode.LOGIN_FAILED.getCode(), ex.getCode());
         verify(accountDomainFacade).getByAccount("nobody");
         verifyNoInteractions(passwordAbility, tokenAbility);
+    }
+
+    @Test
+    void shouldChangePasswordWithDefaultPasswordAbility() {
+        // Arrange: setup + mock
+        Long accountId = 1L;
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setOldPassword("123456");
+        request.setNewPassword("654321");
+        when(passwordAbilityProvider.getDefault()).thenReturn(passwordAbility);
+
+        // Act: run
+        facade.changePassword(accountId, request);
+
+        // Assert: verify（结果断言 + 交互验证）
+        verify(passwordAbilityProvider).getDefault();
+        verify(accountDomainFacade).changePassword(accountId, "123456", "654321", passwordAbility);
+        verifyNoInteractions(tokenAbilityProvider, smsAbility);
+    }
+
+    @Test
+    void shouldNotCallDomainFacadeWhenPasswordAbilityIsMissing() {
+        // Arrange: setup + mock
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setOldPassword("123456");
+        request.setNewPassword("654321");
+        when(passwordAbilityProvider.getDefault())
+                .thenThrow(new BizException(UserServiceErrorCode.PASSWORD_ABILITY_NOT_FOUND));
+
+        // Act: run
+        BizException ex = assertThrows(BizException.class, () -> facade.changePassword(1L, request));
+
+        // Assert: verify（结果断言 + 交互验证）
+        assertEquals(UserServiceErrorCode.PASSWORD_ABILITY_NOT_FOUND.getCode(), ex.getCode());
+        verifyNoInteractions(accountDomainFacade);
+    }
+
+    @Test
+    void shouldUpdateStatusWhenStatusIsValid() {
+        // Arrange: setup
+        Long accountId = 1L;
+
+        // Act: run
+        facade.updateStatus(accountId, UserStatusEnum.DISABLED.getCode());
+
+        // Assert: verify（结果断言 + 交互验证）
+        verify(accountDomainFacade).updateStatus(accountId, UserStatusEnum.DISABLED);
+        verifyNoInteractions(passwordAbilityProvider, tokenAbilityProvider, smsAbility);
+    }
+
+    @Test
+    void shouldThrowWhenStatusIsNull() {
+        // Arrange: setup
+        Long accountId = 1L;
+
+        // Act: run
+        BizException ex = assertThrows(BizException.class, () -> facade.updateStatus(accountId, null));
+
+        // Assert: verify（结果断言 + 交互验证）
+        assertEquals(UserServiceErrorCode.STATUS_INVALID.getCode(), ex.getCode());
+        verifyNoInteractions(accountDomainFacade);
+    }
+
+    @Test
+    void shouldThrowWhenStatusIsUnknown() {
+        // Arrange: setup
+        Long accountId = 1L;
+
+        // Act: run
+        BizException ex = assertThrows(BizException.class, () -> facade.updateStatus(accountId, 9));
+
+        // Assert: verify（结果断言 + 交互验证）
+        assertEquals(UserServiceErrorCode.STATUS_INVALID.getCode(), ex.getCode());
+        verifyNoInteractions(accountDomainFacade);
     }
 }
