@@ -82,8 +82,8 @@ public class SellerDomainFacadeImpl implements SellerDomainFacade {
     /** 修改状态。 */
     @Override
     public void updateStatus(Long id, UserStatusEnum status) {
-        // TODO 第一周作业：调用 SellerRepository.updateStatus
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        getById(id);
+        sellerRepository.updateStatus(id, status);
     }
 
     /** 分页查询，并批量回填账号信息（避免 N+1 查询）。 */

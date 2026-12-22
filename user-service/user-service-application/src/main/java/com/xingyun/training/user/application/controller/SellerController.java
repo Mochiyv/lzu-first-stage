@@ -93,7 +93,7 @@ public class SellerController {
     }
 
     /** 启停。 */
-    @Operation(summary = "启停卖家", description = "需携带 Bearer Token，启用或禁用指定卖家（W1 作业待补全实现）")
+    @Operation(summary = "启停卖家", description = "需携带 Bearer Token，启用或禁用指定卖家")
     @PutMapping(UserApiConstants.PATH_SELLER_STATUS)
     public ApiResponse<Void> updateStatus(
             @Parameter(description = "卖家 ID", example = "1")
