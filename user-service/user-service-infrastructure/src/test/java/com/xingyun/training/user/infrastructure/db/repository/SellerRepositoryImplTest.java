@@ -10,9 +10,12 @@ import com.xingyun.training.user.infrastructure.db.mapper.SellerMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -32,6 +35,81 @@ class SellerRepositoryImplTest {
 
     private final SellerMapper sellerMapper = mock(SellerMapper.class);
     private final SellerRepositoryImpl repository = new SellerRepositoryImpl(sellerMapper);
+
+    /**
+     * 构造数据库中已存在的卖家持久化对象。
+     */
+    private SellerPO existingSellerPO() {
+        SellerPO po = new SellerPO();
+        po.setId(SELLER_ID);
+        po.setAccountId(ACCOUNT_ID);
+        po.setName("原卖家名称");
+        po.setPhone("13800000002");
+        po.setShopName("兰州优选旗舰店");
+        po.setStatus(UserStatusEnum.ENABLED.getCode());
+        po.setCreatedAt(1700000000000L);
+        po.setUpdatedAt(1700000001000L);
+        po.setVersion(0);
+        return po;
+    }
+
+    @Test
+    void shouldFindByIdAndConvertPOToDomain() {
+        // Arrange
+        when(sellerMapper.selectById(SELLER_ID)).thenReturn(existingSellerPO());
+
+        // Act
+        Optional<Seller> result = repository.findById(SELLER_ID);
+
+        // Assert
+        assertTrue(result.isPresent());
+        assertEquals(SELLER_ID, result.get().getId());
+        assertEquals(SELLER_ID, result.get().getSellerInfo().getSellerId());
+        assertEquals("原卖家名称", result.get().getSellerInfo().getName());
+        assertEquals(ACCOUNT_ID, result.get().getAccountInfo().getAccountId());
+        verify(sellerMapper).selectById(SELLER_ID);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenFindByIdFindsNothing() {
+        // Arrange
+        when(sellerMapper.selectById(SELLER_ID)).thenReturn(null);
+
+        // Act
+        Optional<Seller> result = repository.findById(SELLER_ID);
+
+        // Assert
+        assertTrue(result.isEmpty());
+        verify(sellerMapper).selectById(SELLER_ID);
+    }
+
+    @Test
+    void shouldFindByAccountIdAndConvertPOToDomain() {
+        // Arrange
+        when(sellerMapper.selectOne(any())).thenReturn(existingSellerPO());
+
+        // Act
+        Optional<Seller> result = repository.findByAccountId(ACCOUNT_ID);
+
+        // Assert
+        assertTrue(result.isPresent());
+        assertEquals(SELLER_ID, result.get().getId());
+        assertEquals(ACCOUNT_ID, result.get().getAccountInfo().getAccountId());
+        verify(sellerMapper).selectOne(any());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenFindByAccountIdFindsNothing() {
+        // Arrange
+        when(sellerMapper.selectOne(any())).thenReturn(null);
+
+        // Act
+        Optional<Seller> result = repository.findByAccountId(ACCOUNT_ID);
+
+        // Assert
+        assertTrue(result.isEmpty());
+        verify(sellerMapper).selectOne(any());
+    }
 
     @Test
     void shouldSaveSellerAndBackfillIdAndAuditFields() {
