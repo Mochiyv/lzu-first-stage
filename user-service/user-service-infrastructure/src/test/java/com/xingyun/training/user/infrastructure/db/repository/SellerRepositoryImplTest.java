@@ -1,5 +1,8 @@
 package com.xingyun.training.user.infrastructure.db.repository;
 
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.xingyun.training.user.common.domain.dto.PageResult;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
 import com.xingyun.training.user.common.exception.BizException;
 import com.xingyun.training.user.common.exception.UserServiceErrorCode;
@@ -9,7 +12,9 @@ import com.xingyun.training.user.infrastructure.db.entity.SellerPO;
 import com.xingyun.training.user.infrastructure.db.mapper.SellerMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -109,6 +114,50 @@ class SellerRepositoryImplTest {
         // Assert
         assertTrue(result.isEmpty());
         verify(sellerMapper).selectOne(any());
+    }
+
+    @Test
+    void shouldPageAndConvertRecordsWithMetadata() {
+        // Arrange
+        Page<SellerPO> mapperPage = new Page<>(1, 10);
+        mapperPage.setRecords(List.of(existingSellerPO()));
+        mapperPage.setTotal(1L);
+        when(sellerMapper.selectPage(ArgumentMatchers.<Page<SellerPO>>any(),
+                ArgumentMatchers.<Wrapper<SellerPO>>any())).thenReturn(mapperPage);
+
+        // Act
+        PageResult<Seller> result = repository.page(1, 10, "李四", 1);
+
+        // Assert
+        assertEquals(1L, result.getTotal());
+        assertEquals(1, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(1, result.getList().size());
+        assertEquals(SELLER_ID, result.getList().get(0).getId());
+        assertEquals("原卖家名称", result.getList().get(0).getSellerInfo().getName());
+        verify(sellerMapper).selectPage(ArgumentMatchers.<Page<SellerPO>>any(),
+                ArgumentMatchers.<Wrapper<SellerPO>>any());
+    }
+
+    @Test
+    void shouldPageWithBlankKeywordAndNullStatus() {
+        // Arrange
+        Page<SellerPO> mapperPage = new Page<>(2, 5);
+        mapperPage.setRecords(List.of());
+        mapperPage.setTotal(0L);
+        when(sellerMapper.selectPage(ArgumentMatchers.<Page<SellerPO>>any(),
+                ArgumentMatchers.<Wrapper<SellerPO>>any())).thenReturn(mapperPage);
+
+        // Act
+        PageResult<Seller> result = repository.page(2, 5, "   ", null);
+
+        // Assert
+        assertEquals(0L, result.getTotal());
+        assertEquals(2, result.getPage());
+        assertEquals(5, result.getSize());
+        assertTrue(result.getList().isEmpty());
+        verify(sellerMapper).selectPage(ArgumentMatchers.<Page<SellerPO>>any(),
+                ArgumentMatchers.<Wrapper<SellerPO>>any());
     }
 
     @Test
