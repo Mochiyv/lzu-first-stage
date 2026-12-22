@@ -5,6 +5,8 @@ import com.xingyun.training.user.client.domain.response.account.AccountResponse;
 import com.xingyun.training.user.common.domain.dto.PageResult;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
 import com.xingyun.training.user.common.enums.account.UserTypeEnum;
+import com.xingyun.training.user.common.exception.BizException;
+import com.xingyun.training.user.common.exception.UserServiceErrorCode;
 import com.xingyun.training.user.domain.aggregate.account.root.Account;
 import com.xingyun.training.user.domain.aggregate.account.valueobject.Phone;
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -80,6 +83,40 @@ class AccountQueryFacadeImplTest {
         assertEquals(2, result.getPage());
         assertEquals(20, result.getSize());
         assertTrue(result.getList().isEmpty());
+    }
+
+    @Test
+    void shouldMapAccountDetailToResponse() {
+        // Arrange
+        Account account = buildAccount(1L, "buyer01", "张三", "13800000001",
+                UserStatusEnum.ENABLED, UserTypeEnum.BUYER);
+        when(accountDomainFacade.getById(1L)).thenReturn(account);
+
+        // Act
+        AccountResponse response = facade.detail(1L);
+
+        // Assert
+        assertEquals(1L, response.getAccountId());
+        assertEquals("buyer01", response.getAccount());
+        assertEquals("张三", response.getName());
+        assertEquals("138****0001", response.getPhone());
+        assertEquals(UserStatusEnum.ENABLED.getCode(), response.getStatus());
+        assertEquals("BUYER", response.getRole());
+        verify(accountDomainFacade).getById(1L);
+    }
+
+    @Test
+    void shouldPropagateAccountNotFoundWhenDetailMissing() {
+        // Arrange
+        when(accountDomainFacade.getById(999L))
+                .thenThrow(new BizException(UserServiceErrorCode.ACCOUNT_NOT_FOUND));
+
+        // Act
+        BizException ex = assertThrows(BizException.class, () -> facade.detail(999L));
+
+        // Assert
+        assertEquals(UserServiceErrorCode.ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
+        verify(accountDomainFacade).getById(999L);
     }
 
     /**
