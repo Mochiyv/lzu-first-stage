@@ -1,6 +1,7 @@
 package com.xingyun.training.user.infrastructure.db.repository;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xingyun.training.user.common.exception.BizException;
 import com.xingyun.training.user.common.exception.UserServiceErrorCode;
 
@@ -14,6 +15,7 @@ import com.xingyun.training.user.infrastructure.db.entity.SellerPO;
 import com.xingyun.training.user.infrastructure.db.mapper.SellerMapper;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -55,8 +57,21 @@ public class SellerRepositoryImpl implements SellerRepository {
      */
     @Override
     public PageResult<Seller> page(int page, int size, String keyword, Integer status) {
-        // TODO 第一周作业：参考 BuyerRepositoryImpl.page
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        LambdaQueryWrapper<SellerPO> wrapper = new LambdaQueryWrapper<>();
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(w -> w.like(SellerPO::getName, keyword)
+                    .or().like(SellerPO::getPhone, keyword)
+                    .or().like(SellerPO::getShopName, keyword));
+        }
+        if (status != null) {
+            wrapper.eq(SellerPO::getStatus, status);
+        }
+        wrapper.orderByDesc(SellerPO::getId);
+        Page<SellerPO> result = sellerMapper.selectPage(new Page<>(page, size), wrapper);
+        List<Seller> list = result.getRecords().stream()
+                .map(SellerPOConverter.INSTANCE::toDomain)
+                .toList();
+        return PageResult.of(list, result.getTotal(), page, size);
     }
 
     /**

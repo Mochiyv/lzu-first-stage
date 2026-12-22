@@ -6,13 +6,18 @@ import com.xingyun.training.user.common.exception.UserServiceErrorCode;
 import com.xingyun.training.user.application.facade.domain.SellerDomainFacade;
 import com.xingyun.training.user.common.domain.dto.PageResult;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
+import com.xingyun.training.user.domain.aggregate.account.entity.AccountInfo;
 import com.xingyun.training.user.domain.aggregate.account.repository.AccountRepository;
 import com.xingyun.training.user.domain.aggregate.account.root.Account;
 import com.xingyun.training.user.domain.aggregate.seller.repository.SellerRepository;
 import com.xingyun.training.user.domain.aggregate.seller.root.Seller;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * <p> @description 领域门面，编排领域能力。
@@ -82,10 +87,48 @@ public class SellerDomainFacadeImpl implements SellerDomainFacade {
         throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
     }
 
-    /** 分页查询。 */
+    /** 分页查询，并批量回填账号信息（避免 N+1 查询）。 */
     @Override
     public PageResult<Seller> page(int page, int size, String keyword, Integer status) {
-        // TODO 第一周作业：调用 SellerRepository.page
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        PageResult<Seller> result = sellerRepository.page(page, size, keyword, status);
+        enrichList(result.getList());
+        return result;
+    }
+
+    /**
+     * 批量回填 AccountInfo：先收集账号 id 一次批量查询，再按 Map 回填各卖家聚合根。
+     */
+    private void enrichList(List<Seller> sellers) {
+        if (sellers == null || sellers.isEmpty()) {
+            return;
+        }
+        List<Long> accountIds = sellers.stream()
+                .map(Seller::getAccountInfo)
+                .filter(Objects::nonNull)
+                .map(AccountInfo::getAccountId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (accountIds.isEmpty()) {
+            return;
+        }
+        Map<Long, AccountInfo> accountInfoMap = accountRepository.findByIds(accountIds).stream()
+                .filter(account -> account != null && account.getAccountInfo() != null)
+                .filter(account -> account.getId() != null || account.getAccountInfo().getAccountId() != null)
+                .collect(Collectors.toMap(
+                        account -> account.getId() != null ? account.getId() : account.getAccountInfo().getAccountId(),
+                        Account::getAccountInfo,
+                        (left, right) -> left
+                ));
+        for (Seller seller : sellers) {
+            Long accountId = seller.getAccountInfo() == null ? null : seller.getAccountInfo().getAccountId();
+            if (accountId == null) {
+                continue;
+            }
+            AccountInfo accountInfo = accountInfoMap.get(accountId);
+            if (accountInfo != null) {
+                seller.setAccountInfo(accountInfo);
+            }
+        }
     }
 }

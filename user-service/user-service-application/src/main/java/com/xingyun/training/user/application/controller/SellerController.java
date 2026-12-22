@@ -68,7 +68,7 @@ public class SellerController {
     }
 
     /** 分页查询卖家。 */
-    @Operation(summary = "分页查询卖家", description = "需携带 Bearer Token，按关键字与状态分页查询卖家（W1 作业待补全实现）")
+    @Operation(summary = "分页查询卖家", description = "需携带 Bearer Token，按关键字与状态分页查询卖家")
     @GetMapping(UserApiConstants.PATH_PAGE)
     public ApiResponse<PageResult<SellerResponseVO>> page(
             @Parameter(description = "页码（从 1 开始）", example = "1")
