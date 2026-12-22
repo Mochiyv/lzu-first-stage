@@ -83,7 +83,7 @@ public class SellerController {
     }
 
     /** 修改资料。 */
-    @Operation(summary = "修改卖家资料", description = "需携带 Bearer Token，按变更字段局部更新卖家资料（W1 作业待补全实现）")
+    @Operation(summary = "修改卖家资料", description = "需携带 Bearer Token，按变更字段局部更新卖家资料")
     @PutMapping(UserApiConstants.PATH_SELLER_DETAIL)
     public ApiResponse<SellerResponseVO> update(
             @Parameter(description = "卖家 ID", example = "1")

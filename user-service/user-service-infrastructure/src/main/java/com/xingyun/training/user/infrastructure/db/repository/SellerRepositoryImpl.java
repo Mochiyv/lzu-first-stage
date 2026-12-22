@@ -16,6 +16,7 @@ import com.xingyun.training.user.infrastructure.db.mapper.SellerMapper;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -97,12 +98,40 @@ public class SellerRepositoryImpl implements SellerRepository {
     }
 
     /**
-     * 按字段差异局部更新卖家聚合。
+     * 用 consumer 显式指定要更新的字段；先加载领域对象深拷贝，再按字段 diff 局部写回。
      */
     @Override
     public void update(Long id, Consumer<Seller> consumer) {
-        // TODO 第一周作业：参考 BuyerRepositoryImpl.update
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        Seller before = findById(id).orElseThrow(() -> new BizException(UserServiceErrorCode.SELLER_NOT_FOUND));
+        Seller after = SellerPOConverter.INSTANCE.toDomain(SellerPOConverter.INSTANCE.toPO(before));
+        consumer.accept(after);
+
+        // 只 set 发生变化的字段，避免把未修改字段一起覆盖
+        SellerPO po = new SellerPO();
+        po.setId(id);
+        boolean changed = false;
+        if (!Objects.equals(before.getSellerInfo().getName(), after.getSellerInfo().getName())) {
+            po.setName(after.getSellerInfo().getName());
+            changed = true;
+        }
+        if (!Objects.equals(before.getSellerInfo().getPhone(), after.getSellerInfo().getPhone())) {
+            po.setPhone(after.getSellerInfo().getPhone());
+            changed = true;
+        }
+        if (!Objects.equals(before.getSellerInfo().getShopName(), after.getSellerInfo().getShopName())) {
+            po.setShopName(after.getSellerInfo().getShopName());
+            changed = true;
+        }
+        if (!Objects.equals(before.getSellerInfo().getStatus(), after.getSellerInfo().getStatus())) {
+            po.setStatus(after.getSellerInfo().getStatus() == null
+                    ? null : after.getSellerInfo().getStatus().getCode());
+            changed = true;
+        }
+        if (!changed) {
+            return;
+        }
+        po.setUpdatedAt(System.currentTimeMillis());
+        sellerMapper.updateById(po);
     }
 
     /**
