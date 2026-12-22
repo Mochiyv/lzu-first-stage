@@ -5,12 +5,15 @@ import com.xingyun.training.user.client.domain.response.buyer.BuyerResponse;
 import com.xingyun.training.user.common.domain.dto.PageResult;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
 import com.xingyun.training.user.common.enums.buyer.CooperationStatusEnum;
+import com.xingyun.training.user.common.exception.BizException;
+import com.xingyun.training.user.common.exception.UserServiceErrorCode;
 import com.xingyun.training.user.domain.aggregate.buyer.root.Buyer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -79,6 +82,40 @@ class BuyerQueryFacadeImplTest {
         assertEquals(2, result.getPage());
         assertEquals(20, result.getSize());
         assertTrue(result.getList().isEmpty());
+    }
+
+    @Test
+    void shouldMapBuyerDetailToResponseWithMaskedPhone() {
+        // Arrange
+        Buyer buyer = buildBuyer(1L, 11L, "张三", "13800000001",
+                UserStatusEnum.ENABLED, CooperationStatusEnum.IN_PROGRESS);
+        when(buyerDomainFacade.getById(1L)).thenReturn(buyer);
+
+        // Act
+        BuyerResponse response = facade.detail(1L);
+
+        // Assert
+        assertEquals(1L, response.getBuyerId());
+        assertEquals(11L, response.getAccountId());
+        assertEquals("张三", response.getName());
+        assertEquals("138****0001", response.getPhone());
+        assertEquals(UserStatusEnum.ENABLED.getCode(), response.getStatus());
+        assertEquals(CooperationStatusEnum.IN_PROGRESS.getCode(), response.getCooperationStatus());
+        verify(buyerDomainFacade).getById(1L);
+    }
+
+    @Test
+    void shouldPropagateBuyerNotFoundWhenDetailMissing() {
+        // Arrange
+        when(buyerDomainFacade.getById(99L))
+                .thenThrow(new BizException(UserServiceErrorCode.BUYER_NOT_FOUND));
+
+        // Act
+        BizException ex = assertThrows(BizException.class, () -> facade.detail(99L));
+
+        // Assert
+        assertEquals(UserServiceErrorCode.BUYER_NOT_FOUND.getCode(), ex.getCode());
+        verify(buyerDomainFacade).getById(99L);
     }
 
     /**
