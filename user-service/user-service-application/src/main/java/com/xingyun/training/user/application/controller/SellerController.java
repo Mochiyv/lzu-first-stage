@@ -38,7 +38,7 @@ import java.util.List;
  * @author : 训练项目组
  * @date : 2026-11-29
  **/
-@Tag(name = "卖家接口", description = "卖家注册、详情、分页、资料修改与启停（W1 作业待补全实现）")
+@Tag(name = "卖家接口", description = "卖家注册、详情、分页、资料修改与启停")
 @RestController
 @RequestMapping(UserApiConstants.SELLER_BASE)
 public class SellerController {
@@ -51,7 +51,7 @@ public class SellerController {
 
     /** 注册。 */
     @Operation(summary = "注册卖家（免鉴权）",
-            description = "同事务创建 SELLER 角色账号与卖家档案；重复账号或手机号返回 409（W1 作业待补全实现）")
+            description = "同事务创建 SELLER 角色账号与卖家档案；重复账号或手机号返回 409")
     @SecurityRequirements
     @PostMapping(UserApiConstants.PATH_REGISTER)
     public ApiResponse<SellerResponseVO> register(@Valid @RequestBody RegisterSellerRequestVO vo) {

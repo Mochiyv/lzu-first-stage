@@ -6,6 +6,8 @@ import com.xingyun.training.user.common.exception.UserServiceErrorCode;
 import com.xingyun.training.user.application.facade.domain.SellerDomainFacade;
 import com.xingyun.training.user.common.domain.dto.PageResult;
 import com.xingyun.training.user.common.enums.account.UserStatusEnum;
+import com.xingyun.training.user.domain.aggregate.account.repository.AccountRepository;
+import com.xingyun.training.user.domain.aggregate.seller.repository.SellerRepository;
 import com.xingyun.training.user.domain.aggregate.seller.root.Seller;
 import org.springframework.stereotype.Service;
 
@@ -20,11 +22,19 @@ import java.util.function.Consumer;
 @Service
 public class SellerDomainFacadeImpl implements SellerDomainFacade {
 
+    private final SellerRepository sellerRepository;
+    /** 后续详情/分页回填 AccountInfo 时使用，与买家领域门面保持一致。 */
+    private final AccountRepository accountRepository;
+
+    public SellerDomainFacadeImpl(SellerRepository sellerRepository, AccountRepository accountRepository) {
+        this.sellerRepository = sellerRepository;
+        this.accountRepository = accountRepository;
+    }
+
     /** 创建。 */
     @Override
     public Seller create(Seller seller) {
-        // TODO 第一周作业：调用 SellerRepository.save
-        throw new BizException(UserServiceErrorCode.TODO_NOT_IMPLEMENTED);
+        return sellerRepository.save(seller);
     }
 
     /** 按 id 查询。 */
